@@ -1,4 +1,4 @@
-name: Packaging 1.0.11 Daily Expense / Catalog / Tables
+name: Packaging 1.0.12 Archive Restore / Import / Tables
 on:
   push:
   workflow_dispatch:
@@ -14,7 +14,7 @@ jobs:
         run: |
           $zip = 'Packaging_v1_0_1_Source.zip'
           if (!(Test-Path $zip)) { throw "Expected $zip" }
-          $project = Join-Path $env:RUNNER_TEMP 'PackagingSource111'
+          $project = Join-Path $env:RUNNER_TEMP 'PackagingSource112'
           Expand-Archive -LiteralPath $zip -DestinationPath $project -Force
           if (!(Test-Path (Join-Path $project 'installer.iss'))) { throw 'New source archive required' }
           "PACKAGING_PROJECT=$project" >> $env:GITHUB_ENV
@@ -26,7 +26,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Build or self-test failed: $LASTEXITCODE" }
           Copy-Item README_RU.txt dist\README_RU.txt -Force
           Copy-Item sample_import.csv dist\sample_import.csv -Force
-          Compress-Archive -Path dist\PackagingBeta.exe,dist\PackagingBeta.exe.config,dist\README_RU.txt,dist\sample_import.csv,dist\self-test-ok.txt -DestinationPath (Join-Path $env:RUNNER_TEMP 'Packaging_1_0_11-Windows-x86.zip') -Force
+          Compress-Archive -Path dist\PackagingBeta.exe,dist\PackagingBeta.exe.config,dist\README_RU.txt,dist\sample_import.csv,dist\self-test-ok.txt -DestinationPath (Join-Path $env:RUNNER_TEMP 'Packaging_1_0_12-Windows-x86.zip') -Force
       - name: Build Windows installer
         shell: pwsh
         run: |
@@ -39,14 +39,14 @@ jobs:
           Set-Location $env:PACKAGING_PROJECT
           & $iscc installer.iss
           if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }
-          $setup = Join-Path $env:PACKAGING_PROJECT 'dist\Packaging_1_0_11_Setup_x86.exe'
+          $setup = Join-Path $env:PACKAGING_PROJECT 'dist\Packaging_1_0_12_Setup_x86.exe'
           if (!(Test-Path $setup)) { throw 'Setup EXE missing' }
-          Copy-Item $setup (Join-Path $env:RUNNER_TEMP 'Packaging_1_0_11_Setup_x86.exe')
+          Copy-Item $setup (Join-Path $env:RUNNER_TEMP 'Packaging_1_0_12_Setup_x86.exe')
       - name: Test installer and uninstall
         shell: pwsh
         run: |
-          $setup = Join-Path $env:RUNNER_TEMP 'Packaging_1_0_11_Setup_x86.exe'
-          $target = Join-Path $env:RUNNER_TEMP 'PackagingInstallSmoke111'
+          $setup = Join-Path $env:RUNNER_TEMP 'Packaging_1_0_12_Setup_x86.exe'
+          $target = Join-Path $env:RUNNER_TEMP 'PackagingInstallSmoke112'
           $p = Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/NOICONS',('/DIR="' + $target + '"')) -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Setup failed: $($p.ExitCode)" }
           $actual = Get-FileHash (Join-Path $target 'PackagingBeta.exe')
@@ -61,8 +61,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = "v1.0.11-build-$env:GITHUB_RUN_NUMBER-$env:GITHUB_RUN_ATTEMPT"
-          $zip = Join-Path $env:RUNNER_TEMP 'Packaging_1_0_11-Windows-x86.zip'
-          $setup = Join-Path $env:RUNNER_TEMP 'Packaging_1_0_11_Setup_x86.exe'
-          gh release create $tag $zip $setup --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Packaging 1.0.11 Daily Expense / Catalog / Tables - build $env:GITHUB_RUN_NUMBER" --notes 'Test release: compile, self-tests and installation smoke test passed. Workplace visual acceptance pending.' --prerelease
+          $tag = "v1.0.12-build-$env:GITHUB_RUN_NUMBER-$env:GITHUB_RUN_ATTEMPT"
+          $zip = Join-Path $env:RUNNER_TEMP 'Packaging_1_0_12-Windows-x86.zip'
+          $setup = Join-Path $env:RUNNER_TEMP 'Packaging_1_0_12_Setup_x86.exe'
+          gh release create $tag $zip $setup --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Packaging 1.0.12 Archive Restore / Import / Tables - build $env:GITHUB_RUN_NUMBER" --notes 'Test release: compile, self-tests and installation smoke test passed. Workplace visual acceptance pending.' --prerelease
           if ($LASTEXITCODE -ne 0) { throw "Release publishing failed: $LASTEXITCODE" }
