@@ -1,4 +1,4 @@
-name: Packaging Beta Windows
+name: Packaging 1.0.1 Windows
 on:
   push:
   workflow_dispatch:
@@ -12,16 +12,10 @@ jobs:
       - name: Locate source
         shell: pwsh
         run: |
-          if (Test-Path 'build.cmd') {
-            $project = (Get-Location).Path
-          } else {
-            $zip = 'PackagingBeta_v0_2_Source.zip'
-            if (!(Test-Path $zip)) { throw "Expected $zip or extracted source files" }
-            $archives = @(Get-ChildItem -File -Filter "PackagingBeta_v*_Source.zip")
-            if ($archives.Count -ne 1) { throw "Keep exactly one source ZIP in repository root" }
-            $project = Join-Path $env:RUNNER_TEMP 'PackagingBetaSource'
-            Expand-Archive -LiteralPath $zip -DestinationPath $project -Force
-          }
+          $zip = 'Packaging_v1_0_1_Source.zip'
+          if (!(Test-Path $zip)) { throw "Expected $zip" }
+          $project = Join-Path $env:RUNNER_TEMP 'PackagingSource101'
+          Expand-Archive -LiteralPath $zip -DestinationPath $project -Force
           if (!(Test-Path (Join-Path $project 'build.cmd'))) { throw 'build.cmd missing' }
           "PACKAGING_PROJECT=$project" >> $env:GITHUB_ENV
       - name: Compile and run self-tests
@@ -31,13 +25,13 @@ jobs:
           cmd /c build.cmd
           if ($LASTEXITCODE -ne 0) { throw "Build or self-test failed: $LASTEXITCODE" }
           Copy-Item README_RU.txt dist\README_RU.txt -Force
-          Compress-Archive -Path dist\PackagingBeta.exe,dist\PackagingBeta.exe.config,dist\README_RU.txt -DestinationPath (Join-Path $env:RUNNER_TEMP 'PackagingBeta-Windows-x86.zip') -Force
+          Compress-Archive -Path dist\PackagingBeta.exe,dist\PackagingBeta.exe.config,dist\README_RU.txt -DestinationPath (Join-Path $env:RUNNER_TEMP 'Packaging_1_0_1-Windows-x86.zip') -Force
       - name: Publish Windows ZIP to Releases
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = "beta-0.2-build-$env:GITHUB_RUN_NUMBER-$env:GITHUB_RUN_ATTEMPT"
-          $zip = Join-Path $env:RUNNER_TEMP 'PackagingBeta-Windows-x86.zip'
-          gh release create $tag $zip --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Packaging Beta 0.2 - build $env:GITHUB_RUN_NUMBER" --notes 'Test build. Compile and self-tests passed.' --prerelease
+          $tag = "v1.0.1-build-$env:GITHUB_RUN_NUMBER-$env:GITHUB_RUN_ATTEMPT"
+          $zip = Join-Path $env:RUNNER_TEMP 'Packaging_1_0_1-Windows-x86.zip'
+          gh release create $tag $zip --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Packaging 1.0.1 - build $env:GITHUB_RUN_NUMBER" --notes 'Release candidate. Compile and self-tests passed; workplace acceptance pending.' --prerelease
           if ($LASTEXITCODE -ne 0) { throw "Release publishing failed: $LASTEXITCODE" }
